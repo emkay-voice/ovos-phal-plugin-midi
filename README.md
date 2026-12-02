@@ -89,7 +89,7 @@ Nothing has to be set. To change something, in `mycroft.conf`:
 | `thru` | play what comes in from a keyboard on the device's own synth (default `false`) |
 | `gain`, `reverb` | the built-in synth's level (0.45) and room (`true`) |
 | `fluidsynth_gain` | FluidSynth's level (0.8): the two sound about as loud |
-| `duck`, `duck_volume` | turn the music down while OVOS speaks or listens (`true`), and how far (0.3) |
+| `duck`, `duck_volume` | turn the music down while OVOS speaks or listens (`true`), and how far (0.3). Music that is quiet on purpose can ask not to be: `"duck": false` in its `ovos.midi.events` (a workout's background, counting under the coach's voice); while such a source plays, nothing is ducked |
 | `sample_rate` | the built-in synth's sample rate (24000) |
 
 ## In the control panel

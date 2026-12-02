@@ -140,6 +140,9 @@ LISTENING = {"recognizer_loop:record_begin": True, "ovos.listener.record.started
              "recognizer_loop:wakeword": True, "ovos.listener.wakeword": True,
              "recognizer_loop:record_end": False, "ovos.listener.record.ended": False}
 LISTEN_AT_MOST = 15.0      # seconds: a listening that never said it ended
+#: a source that asked not to be ducked ("duck": false) stays so this long
+#: after the last of its events starts (then it has stopped sending)
+STEADY_AFTER = 8.0
 
 
 class MidiPlugin(PHALPlugin):
@@ -162,6 +165,7 @@ class MidiPlugin(PHALPlugin):
         on("ovos.midi.reload", self.handle_reload)
         self._speaking = False
         self._listening = 0.0      # since when (0: not listening)
+        self._steady: dict[str, float] = {}   # source -> until when it is not ducked
         if self.config.get("duck", True):
             for t in list(SPEAKING) + list(LISTENING):
                 on(t, self.handle_duck)
@@ -211,12 +215,21 @@ class MidiPlugin(PHALPlugin):
                ["on", t, ch, note, vel] / ["off", t, ch, note]
                ["program", t, ch, program] / ["cc", t, ch, control, value]
                ["all_off", t, ch]  (ch -1: every channel)
-        `t` is seconds after `at`."""
+        `t` is seconds after `at`.
+
+        "duck": false - music that is quiet on purpose under speech (a
+        workout's background) is not turned down while OVOS speaks: while
+        such a source plays, nothing is ducked."""
         if not self.engine:
             return
         d = message.data
         src = self._source(message)
         at = float(d.get("at") or time.time() + self.engine.latency)
+        if d.get("duck") is False:
+            was = self._steady_now()
+            self._steady[src] = max(self._steady.get(src, 0.0), at + STEADY_AFTER)
+            if not was:
+                self._update_duck()
         add = self.engine.add
         for ev in d.get("events") or []:
             try:
@@ -310,9 +323,20 @@ class MidiPlugin(PHALPlugin):
             self._speaking = SPEAKING[t]
         else:
             self._listening = time.time() if LISTENING[t] else 0.0
+        self._update_duck()
+
+    def _steady_now(self) -> bool:
+        """Does a source that asked not to be ducked play now?"""
+        now = time.time()
+        for src, until in list(self._steady.items()):
+            if until < now:
+                self._steady.pop(src, None)
+        return bool(self._steady)
+
+    def _update_duck(self):
         listening = self._listening and time.time() - self._listening < LISTEN_AT_MOST
         if self.engine:
-            self.engine.duck(bool(self._speaking or listening))
+            self.engine.duck(bool(self._speaking or listening) and not self._steady_now())
 
     def _ended(self, player):
         with self._lock:
@@ -330,6 +354,8 @@ class MidiPlugin(PHALPlugin):
         """{"source"}: that source's file and notes; no source: everything."""
         src = message.data.get("source")
         if src:
+            if self._steady.pop(src, None) is not None:
+                self._update_duck()
             self._stop_player(src)
             if self.engine:
                 self.engine.stop_source(src)
@@ -337,6 +363,7 @@ class MidiPlugin(PHALPlugin):
             self.handle_panic(message)
 
     def handle_panic(self, message=None):
+        self._steady.clear()
         with self._lock:
             players, self.players = list(self.players.values()), {}
         for p in players:

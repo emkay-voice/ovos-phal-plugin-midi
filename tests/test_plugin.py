@@ -117,6 +117,25 @@ def test_ducks_while_ovos_speaks(bus):
     p.shutdown()
 
 
+def test_steady_music_is_not_ducked(bus):
+    """A workout's quiet background asks not to be turned down while the
+    coach speaks: nothing is ducked while it plays, and ducking is back
+    when it stops."""
+    p = plugin(bus)
+    bus.emit(Message("ovos.midi.events", {"source": "bg", "at": time.time(), "duck": False,
+                                          "events": [["note", 0, 2, 60, 80, 0.5]]}))
+    bus.emit(Message("recognizer_loop:audio_output_start"))
+    assert not p.engine.ducked
+    bus.emit(Message("ovos.midi.stop", {"source": "bg"}))
+    assert p.engine.ducked                   # still speaking: now it goes down
+    bus.emit(Message("recognizer_loop:audio_output_end"))
+    # a steady source that stopped sending counts no more after a while
+    bus.emit(Message("ovos.midi.events", {"source": "bg", "at": time.time() - 60, "duck": False, "events": []}))
+    bus.emit(Message("recognizer_loop:audio_output_start"))
+    assert p.engine.ducked
+    p.shutdown()
+
+
 def test_the_status_carries_the_settings(bus):
     p = plugin(bus)
     bus.emit(Message("ovos.midi.status"))
