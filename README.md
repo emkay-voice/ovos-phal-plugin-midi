@@ -1,4 +1,4 @@
-# ovos-phal-plugin-midi
+# <img src='icon.png' card_color='#1E2735' width='50' height='50' style='vertical-align:bottom'/> ovos-phal-plugin-midi
 
 An [OpenVoiceOS](https://openvoiceos.org) PHAL plugin that gives the device a
 MIDI instrument on its message bus.

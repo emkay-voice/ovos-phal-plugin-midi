@@ -41,6 +41,7 @@ test = ["pytest"]
 Homepage = "https://github.com/emkay-voice/ovos-phal-plugin-midi"
 Issues = "https://github.com/emkay-voice/ovos-phal-plugin-midi/issues"
 Emkay = "https://github.com/emkay-voice/emkay"
+Icon = "https://raw.githubusercontent.com/emkay-voice/ovos-phal-plugin-midi/main/icon.png"
 
 [project.entry-points."opm.phal"]
 ovos-phal-plugin-midi = "ovos_phal_plugin_midi:MidiPlugin"
