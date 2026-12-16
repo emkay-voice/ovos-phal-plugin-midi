@@ -107,7 +107,7 @@ class Synth:
                     tail = int(0.05 * SR)
                     y[-tail:] *= np.linspace(1, 0, tail)
             if self.sr != SR:
-                y = np.interp(np.arange(int(len(y) * self.sr / SR)) * SR / self.sr,
+                y = np.interp(np.arange(int(len(y) * self.sr / SR), dtype=np.float64) * SR / self.sr,
                               np.arange(len(y)), y)
             y = self.cache[key] = y.astype(np.float32)
         return y

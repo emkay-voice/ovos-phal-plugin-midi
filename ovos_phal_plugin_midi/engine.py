@@ -163,7 +163,7 @@ class Engine:
         x = np.asarray(samples, dtype=np.float32)
         if sr != self.sample_rate and len(x):
             n = int(len(x) * self.sample_rate / sr)
-            x = np.interp(np.arange(n) * sr / self.sample_rate, np.arange(len(x)), x).astype(np.float32)
+            x = np.interp(np.arange(n, dtype=np.float64) * sr / self.sample_rate, np.arange(len(x)), x).astype(np.float32)
         with self._lock:
             self.clips.append(Clip(at, x, gain, source))
         self.timeline.added.set()
