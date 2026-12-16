@@ -140,6 +140,13 @@ LISTENING = {"recognizer_loop:record_begin": True, "ovos.listener.record.started
              "recognizer_loop:wakeword": True, "ovos.listener.wakeword": True,
              "recognizer_loop:record_end": False, "ovos.listener.record.ended": False}
 LISTEN_AT_MOST = 15.0      # seconds: a listening that never said it ended
+#: OVOS is about to listen (a skill asked a question, and it is said): down at once, not a moment later
+ASKED = ("mycroft.mic.listen",)
+#: seconds the music stays down after OVOS stops speaking, and after a listening is asked for: speaking then
+#: listening (an answer that asks again, a question) is one stretch, with no loud moment between - which a
+#: listener would measure as the room, or take for someone speaking
+HOLD_AFTER_SPEAKING = 1.5
+HOLD_FOR_LISTENING = 3.0
 #: a source that asked not to be ducked ("duck": false) stays so this long
 #: after the last of its events starts (then it has stopped sending)
 STEADY_AFTER = 8.0
@@ -167,7 +174,7 @@ class MidiPlugin(PHALPlugin):
         self._listening = 0.0      # since when (0: not listening)
         self._steady: dict[str, float] = {}   # source -> until when it is not ducked
         if self.config.get("duck", True):
-            for t in list(SPEAKING) + list(LISTENING):
+            for t in list(SPEAKING) + list(LISTENING) + list(ASKED):
                 on(t, self.handle_duck)
         self.inputs = ports.Inputs(self.config.get("inputs", ["*"]), self._on_input).start()
 
@@ -319,11 +326,20 @@ class MidiPlugin(PHALPlugin):
 
     def handle_duck(self, message):
         t = message.msg_type
-        if t in SPEAKING:
+        if t in ASKED:
+            self._hold(HOLD_FOR_LISTENING)
+        elif t in SPEAKING:
+            if self._speaking and not SPEAKING[t]:
+                self._hold(HOLD_AFTER_SPEAKING)
             self._speaking = SPEAKING[t]
         else:
             self._listening = time.time() if LISTENING[t] else 0.0
         self._update_duck()
+
+    def _hold(self, seconds: float):
+        """The music played in the next `seconds` stays down (unless a source asked not to be ducked)."""
+        if self.engine and not self._steady_now():
+            self.engine.duck_until = max(self.engine.duck_until, time.time() + seconds)
 
     def _steady_now(self) -> bool:
         """Does a source that asked not to be ducked play now?"""
@@ -383,7 +399,7 @@ class MidiPlugin(PHALPlugin):
             self.engine.shutdown()
         self.engine = self._make_engine()
         self.inputs = ports.Inputs(self.config.get("inputs", ["*"]), self._on_input).start()
-        for t in list(SPEAKING) + list(LISTENING):
+        for t in list(SPEAKING) + list(LISTENING) + list(ASKED):
             self.bus.remove(t, self.handle_duck)
             if self.config.get("duck", True):
                 self.bus.on(t, self.handle_duck)

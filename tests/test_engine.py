@@ -138,6 +138,23 @@ def test_ducking_lowers_and_restores():
     assert abs(low - 0.15) < 0.01 and abs(high - 0.5) < 0.01
 
 
+def test_held_music_goes_down_by_when_it_is_heard():
+    """duck_until: the blocks heard before it are ducked, though the engine
+    is not; a block heard after it is not."""
+    sink = NullSink(SR, keep=True)
+    e = Engine(sink, Synth(SR, reverb=False), block=512)
+    e.add_clip(0, np.full(SR * 4, 0.5, dtype=np.float32), SR)
+    e.t0 = 0
+    e.duck_until = 1.0                     # the first second is held down
+    while e.produced < SR * 0.9:
+        e._block(e.produced / SR, 512)
+    low = sink.blocks[-1][1].astype(float).mean() / 32767
+    while e.produced < SR * 2:
+        e._block(e.produced / SR, 512)
+    high = sink.blocks[-1][1].astype(float).mean() / 32767
+    assert abs(low - 0.15) < 0.01 and abs(high - 0.5) < 0.01
+
+
 def test_fluidsynth_plays_notes_on_their_sample():
     import pytest
     from ovos_phal_plugin_midi import find_soundfont

@@ -117,6 +117,24 @@ def test_ducks_while_ovos_speaks(bus):
     p.shutdown()
 
 
+def test_stays_down_from_speaking_to_listening(bus):
+    """An answer that asks again: OVOS speaks, then listens. The music
+    played in between stays down - made a bar ahead, it is judged by when
+    it is heard - so the listener does not measure the quiet room and then
+    hear the music come back up as someone speaking. A listening asked for
+    (mycroft.mic.listen) turns it down at once."""
+    p = plugin(bus)
+    bus.emit(Message("recognizer_loop:audio_output_start"))
+    bus.emit(Message("recognizer_loop:audio_output_end"))
+    now = time.time()
+    assert not p.engine.ducked
+    assert now + 1.0 < p.engine.duck_until < now + 2.0, "held a moment after speaking"
+    p.engine.duck_until = 0.0
+    bus.emit(Message("mycroft.mic.listen"))
+    assert p.engine.duck_until > time.time() + 2.0, "down at once when a listening is asked for"
+    p.shutdown()
+
+
 def test_steady_music_is_not_ducked(bus):
     """A workout's quiet background asks not to be turned down while the
     coach speaks: nothing is ducked while it plays, and ducking is back

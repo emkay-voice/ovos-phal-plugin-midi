@@ -123,6 +123,8 @@ class Engine:
         self.clips: list[Clip] = []
         self.sounding: dict[str, set] = {}   # source -> {(ch, note)} it has on
         self.ducked = False
+        #: music played before this time (time.time()) stays ducked: the moment between OVOS speaking and listening
+        self.duck_until = 0.0
         self.duck_level = 0.3
         self._gain = 1.0                     # where the ducking is now
         self.t0 = None                       # wall time at which sample 0 is heard
@@ -240,7 +242,8 @@ class Engine:
                 if len(c.samples) + a > n:
                     keep.append(c)
             self.clips = keep
-        target = self.duck_level if self.ducked else 1.0
+        # by when this block is heard, not when it is made (a bar ahead)
+        target = self.duck_level if self.ducked or start < self.duck_until else 1.0
         if target != self._gain:
             step = n / sr / DUCK_SECONDS * (1 - self.duck_level)
             g1 = min(self._gain + step, target) if target > self._gain else max(self._gain - step, target)
