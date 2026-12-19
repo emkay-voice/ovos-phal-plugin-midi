@@ -12,12 +12,12 @@ emits:
     when: a MIDI file or song it was playing has ended
     data: '{source}'
   ovos.midi.play.failed:
-    when: '{"uri" | "path" | "data" (base64), "source", "at" (wall time; default now + latency), "loop", "transpose",
-      "tempo", "mute": [channels]} -> ovos.midi.play.started {at, duration} / .ended'
+    when: '{"uri" | "path" | "data" (base64), "source", "at" (wall time; default now + latency), "loop",
+      "transpose", "tempo", "mute": [channels]} -> ovos.midi.play.started {at, duration} / .ended'
     data: '{error, source}'
   ovos.midi.play.started:
-    when: '{"uri" | "path" | "data" (base64), "source", "at" (wall time; default now + latency), "loop", "transpose",
-      "tempo", "mute": [channels]} -> ovos.midi.play.started {at, duration} / .ended'
+    when: '{"uri" | "path" | "data" (base64), "source", "at" (wall time; default now + latency), "loop",
+      "transpose", "tempo", "mute": [channels]} -> ovos.midi.play.started {at, duration} / .ended'
     data: '{at, duration, loop, source}'
 listens:
   mycroft.stop:
@@ -26,8 +26,8 @@ listens:
     does: take back that source's events from then on; answers cancelled (how many)
     data: 'source, after (default: now)'
   ovos.midi.clip:
-    does: recorded sound, heard from at on, in the same output as the music and in time with it (a voice singing
-      to it). Answers at, duration (or error; a MIDI port plays no clips)
+    does: recorded sound, heard from at on, in the same output as the music and in time with it (a voice
+      singing to it). Answers at, duration (or error; a MIDI port plays no clips)
     data: path / uri / data (base64 WAV), source, at, gain
   ovos.midi.events:
     does: play events (below) at at + their own time
@@ -35,8 +35,8 @@ listens:
   ovos.midi.panic:
     does: stop everything, all notes off
   ovos.midi.play:
-    does: 'play a .mid or .kar file from at (default: as soon as it can). Answers ovos.midi.play.started (at, duration)
-      or .failed (error); ovos.midi.play.ended when it ends'
+    does: 'play a .mid or .kar file from at (default: as soon as it can). Answers ovos.midi.play.started
+      (at, duration) or .failed (error); ovos.midi.play.ended when it ends'
     data: uri / path / data (base64), source, at, loop, transpose, tempo, mute (channels)
   ovos.midi.ports:
     does: answers inputs, outputs
@@ -44,8 +44,31 @@ listens:
     does: starts the synth, the sound and the ports again with it; answers as status
     data: 'config: the plugin''s section'
   ovos.midi.status:
-    does: answers with the engine, latency, sample_rate, time (the device's clock), what is playing, the ports,
-      the settings in use, found_soundfont, have_fluidsynth and an error when the sound could not start
+    does: answers with the engine, latency, sample_rate, time (the device's clock), what is playing, the
+      ports, the settings in use, found_soundfont, have_fluidsynth and an error when the sound could not
+      start
   ovos.midi.stop:
     does: stop that source's file and notes; with no source, everything
     data: source
+  mycroft.mic.listen:
+    does: OVOS is about to listen (a question was asked): the music goes down at once and stays down a moment
+  ovos.audio.output.ended:
+    does: OVOS stopped speaking: the music comes back up after a short hold
+  ovos.audio.output.started:
+    does: OVOS starts speaking: the music goes down (ducks) meanwhile
+  ovos.listener.record.ended:
+    does: OVOS stopped listening: the music comes back up
+  ovos.listener.record.started:
+    does: OVOS starts listening: the music goes down meanwhile
+  ovos.listener.wakeword:
+    does: the wake word was heard: the music goes down while OVOS listens
+  recognizer_loop:audio_output_end:
+    does: OVOS stopped speaking: the music comes back up after a short hold
+  recognizer_loop:audio_output_start:
+    does: OVOS starts speaking: the music goes down (ducks) meanwhile
+  recognizer_loop:record_begin:
+    does: OVOS starts listening: the music goes down meanwhile
+  recognizer_loop:record_end:
+    does: OVOS stopped listening: the music comes back up
+  recognizer_loop:wakeword:
+    does: the wake word was heard: the music goes down while OVOS listens
