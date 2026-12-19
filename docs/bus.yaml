@@ -1,0 +1,51 @@
+# The bus messages this repo sends and hears – read by the Emkay technical manual
+# (emkay.ai/technical-manual), format: github.com/emkay-voice/design/blob/main/guide/bus.md
+
+emits:
+  ovos.midi.input:
+    when: 'sent by the plugin: what a keyboard played'
+    data: port, type, channel, note, velocity, control, value, program
+  ovos.midi.pcm:
+    when: 'sent by the plugin with "audio": "bus": the sound, for a client that plays it'
+    data: seq, sample_rate, at, pcm (base64 s16le mono)
+  ovos.midi.play.ended:
+    when: a MIDI file or song it was playing has ended
+    data: '{source}'
+  ovos.midi.play.failed:
+    when: '{"uri" | "path" | "data" (base64), "source", "at" (wall time; default now + latency), "loop", "transpose",
+      "tempo", "mute": [channels]} -> ovos.midi.play.started {at, duration} / .ended'
+    data: '{error, source}'
+  ovos.midi.play.started:
+    when: '{"uri" | "path" | "data" (base64), "source", "at" (wall time; default now + latency), "loop", "transpose",
+      "tempo", "mute": [channels]} -> ovos.midi.play.started {at, duration} / .ended'
+    data: '{at, duration, loop, source}'
+listens:
+  mycroft.stop:
+    does: stops what it is doing
+  ovos.midi.cancel:
+    does: take back that source's events from then on; answers cancelled (how many)
+    data: 'source, after (default: now)'
+  ovos.midi.clip:
+    does: recorded sound, heard from at on, in the same output as the music and in time with it (a voice singing
+      to it). Answers at, duration (or error; a MIDI port plays no clips)
+    data: path / uri / data (base64 WAV), source, at, gain
+  ovos.midi.events:
+    does: play events (below) at at + their own time
+    data: 'source, at (default: now + latency), events'
+  ovos.midi.panic:
+    does: stop everything, all notes off
+  ovos.midi.play:
+    does: 'play a .mid or .kar file from at (default: as soon as it can). Answers ovos.midi.play.started (at, duration)
+      or .failed (error); ovos.midi.play.ended when it ends'
+    data: uri / path / data (base64), source, at, loop, transpose, tempo, mute (channels)
+  ovos.midi.ports:
+    does: answers inputs, outputs
+  ovos.midi.reload:
+    does: starts the synth, the sound and the ports again with it; answers as status
+    data: 'config: the plugin''s section'
+  ovos.midi.status:
+    does: answers with the engine, latency, sample_rate, time (the device's clock), what is playing, the ports,
+      the settings in use, found_soundfont, have_fluidsynth and an error when the sound could not start
+  ovos.midi.stop:
+    does: stop that source's file and notes; with no source, everything
+    data: source
