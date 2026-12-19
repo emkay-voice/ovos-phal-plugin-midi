@@ -51,24 +51,24 @@ listens:
     does: stop that source's file and notes; with no source, everything
     data: source
   mycroft.mic.listen:
-    does: OVOS is about to listen (a question was asked): the music goes down at once and stays down a moment
+    does: "OVOS is about to listen (a question was asked): the music goes down at once and stays down a moment"
   ovos.audio.output.ended:
-    does: OVOS stopped speaking: the music comes back up after a short hold
+    does: "OVOS stopped speaking: the music comes back up after a short hold"
   ovos.audio.output.started:
-    does: OVOS starts speaking: the music goes down (ducks) meanwhile
+    does: "OVOS starts speaking: the music goes down (ducks) meanwhile"
   ovos.listener.record.ended:
-    does: OVOS stopped listening: the music comes back up
+    does: "OVOS stopped listening: the music comes back up"
   ovos.listener.record.started:
-    does: OVOS starts listening: the music goes down meanwhile
+    does: "OVOS starts listening: the music goes down meanwhile"
   ovos.listener.wakeword:
-    does: the wake word was heard: the music goes down while OVOS listens
+    does: "the wake word was heard: the music goes down while OVOS listens"
   recognizer_loop:audio_output_end:
-    does: OVOS stopped speaking: the music comes back up after a short hold
+    does: "OVOS stopped speaking: the music comes back up after a short hold"
   recognizer_loop:audio_output_start:
-    does: OVOS starts speaking: the music goes down (ducks) meanwhile
+    does: "OVOS starts speaking: the music goes down (ducks) meanwhile"
   recognizer_loop:record_begin:
-    does: OVOS starts listening: the music goes down meanwhile
+    does: "OVOS starts listening: the music goes down meanwhile"
   recognizer_loop:record_end:
-    does: OVOS stopped listening: the music comes back up
+    does: "OVOS stopped listening: the music comes back up"
   recognizer_loop:wakeword:
-    does: the wake word was heard: the music goes down while OVOS listens
+    does: "the wake word was heard: the music goes down while OVOS listens"
