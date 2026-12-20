@@ -3,6 +3,7 @@ import io
 import time
 
 import mido
+import pytest
 from ovos_bus_client.message import Message
 
 from ovos_phal_plugin_midi import MidiPlugin
@@ -62,12 +63,13 @@ def test_play_a_file_and_hear_the_end(bus):
     p.shutdown()
 
 
-def test_stop_drops_a_looping_file(bus):
+@pytest.mark.parametrize("stop", ["mycroft.stop", "ovos.stop"])
+def test_stop_drops_a_looping_file(bus, stop):
     p = plugin(bus)
     bus.emit(Message("ovos.midi.play", {"data": base64.b64encode(small_file()).decode(),
                                         "source": "t", "loop": True}))
     assert "t" in p.players
-    bus.emit(Message("mycroft.stop"))
+    bus.emit(Message(stop))
     assert not p.players
     p.shutdown()
 
@@ -117,7 +119,8 @@ def test_ducks_while_ovos_speaks(bus):
     p.shutdown()
 
 
-def test_stays_down_from_speaking_to_listening(bus):
+@pytest.mark.parametrize("asked", ["mycroft.mic.listen", "ovos.mic.listen"])
+def test_stays_down_from_speaking_to_listening(bus, asked):
     """An answer that asks again: OVOS speaks, then listens. The music
     played in between stays down - made a bar ahead, it is judged by when
     it is heard - so the listener does not measure the quiet room and then
@@ -130,7 +133,7 @@ def test_stays_down_from_speaking_to_listening(bus):
     assert not p.engine.ducked
     assert now + 1.0 < p.engine.duck_until < now + 2.0, "held a moment after speaking"
     p.engine.duck_until = 0.0
-    bus.emit(Message("mycroft.mic.listen"))
+    bus.emit(Message(asked))
     assert p.engine.duck_until > time.time() + 2.0, "down at once when a listening is asked for"
     p.shutdown()
 

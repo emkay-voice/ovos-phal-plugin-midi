@@ -41,6 +41,7 @@ import time
 from pathlib import Path
 
 from ovos_bus_client.message import Message
+from ovos_bus_names import both, on_both
 from ovos_plugin_manager.phal import PHALPlugin
 from ovos_utils.log import LOG
 
@@ -141,7 +142,7 @@ LISTENING = {"recognizer_loop:record_begin": True, "ovos.listener.record.started
              "recognizer_loop:record_end": False, "ovos.listener.record.ended": False}
 LISTEN_AT_MOST = 15.0      # seconds: a listening that never said it ended
 #: OVOS is about to listen (a skill asked a question, and it is said): down at once, not a moment later
-ASKED = ("mycroft.mic.listen",)
+ASKED = both("mycroft.mic.listen")              # and ovos.mic.listen
 #: seconds the music stays down after OVOS stops speaking, and after a listening is asked for: speaking then
 #: listening (an answer that asks again, a question) is one stretch, with no loud moment between - which a
 #: listener would measure as the room, or take for someone speaking
@@ -168,7 +169,7 @@ class MidiPlugin(PHALPlugin):
         on("ovos.midi.stop", self.handle_stop)
         on("ovos.midi.panic", self.handle_panic)
         on("ovos.midi.clip", self.handle_clip)
-        on("mycroft.stop", self.handle_global_stop)
+        on_both(self.bus, "mycroft.stop", self.handle_global_stop)   # and ovos.stop, once
         on("ovos.midi.reload", self.handle_reload)
         self._speaking = False
         self._listening = 0.0      # since when (0: not listening)
